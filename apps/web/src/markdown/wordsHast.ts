@@ -7,6 +7,7 @@ import {
 import wordsWasm from "@pierre/words/wasm";
 import { decodeHTML, decodeHTMLAttribute } from "entities";
 import { find, html as htmlSchema, svg as svgSchema } from "property-information";
+import { parseAssistantCitationHref } from "@t3tools/shared/assistantCitations";
 import { resolveCodexArtifactTemplate } from "@t3tools/shared/codexArtifactTemplates";
 import { resolveCodexFileCitationLink } from "@t3tools/shared/codexFileCitations";
 import type { ReferenceAutolink } from "@t3tools/client-runtime/source-control-clients";
@@ -988,6 +989,10 @@ function transform(node: Root | Element, walk: Walk, inLink: boolean, inCode: bo
         children: [{ type: "text", value: "Footnotes" }],
       });
     } else if (tagName === "a" && typeof props.href === "string") {
+      // A citation comment can contain its own paragraphs, lists and code blocks.
+      if (isElement(node, "p") && parseAssistantCitationHref(props.href)?.comment) {
+        node.tagName = "div";
+      }
       // remarkNormalizeLinksAndTagInlineCode: a Windows drive path links as a file URL.
       const path = windowsPath(props.href);
       props.href = path ? driveFileUrl(path) : normalizeUri(props.href);
