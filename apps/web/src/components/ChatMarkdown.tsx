@@ -314,6 +314,7 @@ export interface ChatMarkdownContextReference {
 }
 
 const EMPTY_MARKDOWN_SKILLS: ReadonlyArray<ProviderMentionSkill> = [];
+const CITATION_COMMENT: MarkdownExtensions = { userMessage: true, leadingWhitespace: true };
 const NO_EXTENSIONS: MarkdownExtensions = {};
 const shownStreamingIds = new Set<string>();
 
@@ -1604,6 +1605,7 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const {
       canOperateHost,
       canOperatePreview,
+      mathEnabled,
       cwd,
       environmentId,
       homeDirectory,
@@ -1637,7 +1639,24 @@ const CHAT_MARKDOWN_COMPONENTS = {
     const leading = before !== undefined && CITATION_LEADS_BLOCK.test(text.slice(0, before));
     const trailing = after !== undefined && CITATION_ENDS_BLOCK.test(text.slice(after));
     if (citation) {
-      return <AssistantCitationEmbed citation={citation} leading={leading} trailing={trailing} />;
+      return (
+        <AssistantCitationEmbed citation={citation} leading={leading} trailing={trailing}>
+          {citation.comment && (
+            <MarkdownSource
+              text={citation.comment}
+              offset={0}
+              markdown={parseOptions(CITATION_COMMENT, {
+                math: mathEnabled,
+                breaks: true,
+                escapeHtml: true,
+                insights: false,
+                speechOffsets: false,
+              })}
+              cache
+            />
+          )}
+        </AssistantCitationEmbed>
+      );
     }
     const threadLink = href ? parseChatThreadLinkHref(href, environmentId) : null;
     if (threadLink) {

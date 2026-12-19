@@ -99,7 +99,7 @@ export function CitationCardTitle({ children }: { children: ReactNode }) {
 
 /**
  * The card a response shows as inside a message. Clicking it goes to the source; a comment follows
- * as text. `leading` and `trailing` say it starts or ends its block, which already has spacing.
+ * as Markdown. `leading` and `trailing` say it starts or ends its block, which already has spacing.
  */
 function ResponseCard({
   citation,
@@ -118,20 +118,21 @@ function ResponseCard({
   label: string;
   title?: string | undefined;
   preview: ReactNode;
-  comment?: string | undefined;
+  comment?: ReactNode;
   leading: boolean;
   trailing: boolean;
 }) {
   const linkProps = useCitationSourceLinkProps(citation);
+  const Wrapper = comment ? "div" : "span";
   return (
     // One copy boundary for the card and its comment, so a copied card carries the comment once.
-    <span
+    <Wrapper
       data-markdown-copy={copyMarkdown}
       className={cn("block", !leading && "mt-[0.65rem]", !trailing && "mb-[0.65rem]")}
     >
       <Link
         {...linkProps}
-        // A selection inside the card's boundary copies the card here and the comment as text.
+        // A selection inside the card's boundary copies the card here and the selected comment separately.
         data-markdown-copy={cardCopyMarkdown}
         // The response is findable in its own message; here it is clamped and mostly hidden.
         data-thread-find-ignore
@@ -145,34 +146,36 @@ function ResponseCard({
         </span>
       </Link>
       {comment ? (
-        <span className="mt-1.5 block whitespace-pre-wrap" dir={textDirection(comment)}>
+        <div className="mt-1.5" dir={textDirection(citation.comment ?? "")}>
           {comment}
-        </span>
+        </div>
       ) : null}
-    </span>
+    </Wrapper>
   );
 }
 
 /** A passage quoted from a response, with its surrounding context and the user's comment. */
 export function AssistantCitationEmbed({
   citation,
+  children,
   leading,
   trailing,
 }: {
   citation: AssistantCitation;
+  children?: ReactNode;
   leading: boolean;
   trailing: boolean;
 }) {
   const gt = useGT();
   const wholeResponse = citation.prefix === "" && citation.suffix === "";
-  const { comment, ...quoted } = citation;
+  const { comment: _comment, ...quoted } = citation;
   return (
     <ResponseCard
       citation={citation}
       copyMarkdown={serializeAssistantCitation(citation)}
       cardCopyMarkdown={serializeAssistantCitation(quoted)}
       label={gt`Go to quoted response: ${{ label: assistantCitationLabel(quoted) }}`}
-      comment={comment}
+      comment={children}
       leading={leading}
       trailing={trailing}
       preview={
